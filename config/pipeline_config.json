@@ -1,0 +1,26 @@
+{
+  "pipeline_version": "1.0.0",
+  "description": "CAU Influenza Workbench: Open-Source Bilingual Local Interactive Analysis Platform (Synthetic Demo Dataset)",
+  "tools": {
+    "python": "",
+    "rscript": "",
+    "use_wsl_for_pymol": true,
+    "wsl_distro": "Ubuntu-22.04"
+  },
+  "reference": {
+    "epitopes_json": "data/reference/epitopes.json",
+    "pdb_file": "data/reference/2FK0.pdb",
+    "reference_strains_fasta": "data/demo/demo_ref_strains.fasta",
+    "backbone_fasta": "data/demo/demo_H5_HA_48strains.fasta",
+    "lineage_tsv": "data/demo/demo_lineage_48strains.tsv",
+    "backbone_tree": "data/demo/demo_H5_HA_48strains.treefile"
+  },
+  "default_inputs": {
+    "query_fasta": "data/demo/demo_query_10strains.fasta",
+    "hi_clean_csv": "data/demo/demo_HI_14x8.csv",
+    "hi_metadata_tsv": "data/demo/demo_HI_metadata.tsv"
+  },
+  "output": {
+    "root_dir": "results"
+  }
+}

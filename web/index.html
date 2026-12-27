@@ -1,0 +1,1444 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>中国农业大学 · 动物流感研究实验室 | 交互式分析工作台</title>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/logos/lab_logo.svg">
+  <link rel="stylesheet" href="/static/styles.css?v=1.0.0">
+</head>
+<body>
+<header>
+  <div class="wrap brand-bar">
+    <button class="brand-logos" id="btn-logo-modal" title="点击更换官方校徽或实验室标识">
+      <img id="img-cau-logo" src="/static/assets/logos/cau_crest.svg" alt="中国农业大学校徽">
+      <span class="sep-v"></span>
+      <img id="img-lab-logo" src="/static/assets/logos/lab_logo.svg" alt="动物流感研究实验室标识">
+    </button>
+    <div class="brand-title">
+      <h1>中国农业大学 <span>动物流感研究实验室</span></h1>
+      <div class="sub">Animal Influenza Research Laboratory <b>·</b> China Agricultural University <b>·</b> Local Interactive Analysis Workbench</div>
+    </div>
+    <div class="brand-right">
+      <div class="lang-switch" id="lang-switch" role="group" aria-label="Language Switch">
+        <button type="button" data-lang="zh" class="active" aria-pressed="true">中文</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <span class="pill" id="env-pill"><i class="dot" id="env-dot"></i><span id="env-pill-text">检测本地环境...</span></span>
+      <button class="sm" id="btn-pick-workdir" title="选择本机工作文件夹">📂 <span id="workdir-short">工作目录</span></button>
+      <a href="/api/workspace/zip" style="text-decoration:none"><button class="sm">📦 打包下载结果</button></a>
+      <button class="sm subtle" id="btn-cite-modal" title="查看并导出参考文献 (BibTeX / RIS / Methods)">📖 引用 (Cite)</button>
+    </div>
+  </div>
+  <nav>
+    <div class="wrap nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="phylo">系统发育建树 &amp; R 工作区</button>
+      <button class="nav-tab" data-tab="beast">BEAST 1/2 下游分析</button>
+      <button class="nav-tab" data-tab="selection">选择压力 (dN/dS)</button>
+      <button class="nav-tab" data-tab="variation">变异位点 &amp; 序列 Logo</button>
+      <button class="nav-tab" data-tab="structure">晶体结构 &amp; 理化性质</button>
+      <button class="nav-tab" data-tab="antigenic">抗原图谱 (2D / 3D)</button>
+      <button class="nav-tab" data-tab="setup">环境与文件</button>
+    </div>
+  </nav>
+</header>
+
+<main class="wrap">
+  <!-- ========================================================================
+       MODULE 1: PHYLOGENY, DIVERGENCE TIME, CLADE COLORING & R WORKSPACE
+       ======================================================================== -->
+  <section class="module-page active" id="page-phylo">
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button class="primary" id="ph-btn-open-tree">打开树文件 (.nwk/.treefile/.nex)</button>
+        <input type="file" id="ph-file-tree" accept=".nwk,.treefile,.tre,.nex,.nexus,.txt" hidden>
+        <button id="ph-btn-build-modal">⚙ 比对与多方法建树 (MAFFT/MUSCLE → IQ-TREE/FastTree/MrBayes/NJ)</button>
+        <button class="subtle" id="ph-btn-demo">载入内置 H5 模拟示例树 (48 株)</button>
+        <span class="sep-bar"></span>
+        <span class="file-tag" id="ph-filename">未载入树文件</span>
+      </div>
+      <div class="toolbar-group">
+        <button id="ph-btn-export-svg">导出 SVG</button>
+        <button id="ph-btn-export-png">导出 PNG (300 DPI)</button>
+        <button id="ph-btn-export-nwk">导出定根 Newick</button>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="canvas-pane">
+        <div class="subbar">
+          <div class="subtabs">
+            <button class="subtab active" data-ph-view="svg">交互式进化树画布</button>
+            <button class="subtab" data-ph-view="r">内置 R (ggtree) 代码工作空间</button>
+          </div>
+          <div class="toolbar-group" id="ph-canvas-controls">
+            <select id="ph-layout" title="树形布局">
+              <option value="rect">矩形进化树 (Rectangular)</option>
+              <option value="fan">扇形 / 环形进化树 (Fan)</option>
+              <option value="time">时间标尺树 (Time-Scaled)</option>
+            </select>
+            <button class="sm" id="ph-zoom-in">＋</button>
+            <button class="sm" id="ph-zoom-out">－</button>
+            <button class="sm" id="ph-zoom-fit">适配画布</button>
+          </div>
+        </div>
+
+        <!-- View A: Interactive Tree SVG -->
+        <div class="stage interactive-svg" id="ph-stage-svg">
+          <div class="empty-hint" id="ph-empty">
+            <div>请点击左上角「<b>打开树文件</b>」、「<b>从 FASTA 建树</b>」或「<b>载入内置 H5 模拟示例树</b>」</div>
+            <div style="font-size:12px">支持点击节点直接定根、查询任意序列分化时间 (Age/Time) 与节点支持度、手动圈选分支上色、导出矢量 SVG/PNG</div>
+          </div>
+          <svg id="ph-svg" style="width:100%;height:100%;display:none"></svg>
+        </div>
+
+        <!-- View B: Built-in R / ggtree Code Workspace -->
+        <div class="stage" id="ph-stage-r" style="display:none">
+          <div class="r-workspace">
+            <div style="display:flex;flex-direction:column;gap:8px;min-height:0">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <strong style="font-size:13px">R / ggtree 脚本编辑器</strong>
+                  <select id="ph-r-template">
+                    <option value="ggtree_rect">模板：ggtree 矩形分枝树</option>
+                    <option value="ggtree_fan">模板：ggtree 扇形进化树</option>
+                    <option value="ggtree_bootstrap">模板：节点支持度注释树</option>
+                  </select>
+                  <button class="sm" id="ph-r-load-tpl">载入模板</button>
+                </div>
+                <button class="primary sm" id="ph-r-run">▶ 运行 R 代码</button>
+              </div>
+              <div style="font-size:11.5px;color:var(--muted)">
+                可直接粘贴 AI 生成的 R 画树代码。系统自动注入变量：<code>TREE_FILE</code>（当前定根树）、<code>META_FILE</code>（含分化时间/分区颜色表）、<code>OUT_PNG</code>、<code>OUT_SVG</code>、<code>OUT_PDF</code>。
+              </div>
+              <textarea class="r-editor" id="ph-r-code" spellcheck="false"></textarea>
+              <div class="r-log" id="ph-r-log">等待运行 R 代码...</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;border-left:1px solid var(--line-soft);padding-left:12px;min-height:0">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <strong style="font-size:13px">R 运行图形预览</strong>
+                <div style="display:flex;gap:6px">
+                  <a id="ph-r-dl-svg" href="#" style="display:none" target="_blank"><button class="sm">下载 SVG</button></a>
+                  <a id="ph-r-dl-png" href="#" style="display:none" target="_blank"><button class="sm">下载 PNG</button></a>
+                  <a id="ph-r-dl-pdf" href="#" style="display:none" target="_blank"><button class="sm">下载 PDF</button></a>
+                </div>
+              </div>
+              <div id="ph-r-preview" style="flex:1;overflow:auto;border:1px solid var(--line-soft);border-radius:4px;display:flex;align-items:center;justify-content:center;background:#fafcfc;padding:8px">
+                <span style="color:var(--muted);font-size:12.5px">点击「▶ 运行 R 代码」后在此实时预览 R 生成的进化树</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="statusbar">
+          <span id="ph-status-left">就绪 · 左键拖动画布，滚轮缩放，点击分支或节点查看信息/定根</span>
+          <span id="ph-status-right"></span>
+        </div>
+      </div>
+
+      <!-- Right Parameter Inspector for Phylogeny -->
+      <aside class="inspector">
+        <div class="info-card" id="ph-node-info">
+          <h4>节点 / 时钟回归概览</h4>
+          <div class="kv-grid" id="ph-clock-kv">
+            <span>毒株数</span><span>—</span>
+            <span>时间回归速率</span><span>—</span>
+            <span>根部 tMRCA</span><span>—</span>
+          </div>
+        </div>
+
+        <details open>
+          <summary>定根与拓扑排序 (Rooting)</summary>
+          <div class="fields">
+            <div class="field-col">
+              <label>选择外群序列定根</label>
+              <input type="search" id="ph-outgroup-search" list="ph-tips-datalist" placeholder="输入或选择序列名...">
+              <datalist id="ph-tips-datalist"></datalist>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap" id="ph-root-mode-group">
+              <button class="sm" id="ph-btn-root-outgroup" data-root-mode="outgroup" aria-pressed="false">外群定根</button>
+              <button class="sm" id="ph-btn-root-midpoint" data-root-mode="midpoint" aria-pressed="false">中点定根</button>
+              <button class="sm" id="ph-btn-root-rtt" data-root-mode="rtt" aria-pressed="false" title="最大化 Root-to-Tip 时间回归 R²">时间最优定根</button>
+            </div>
+            <div class="field-row">
+              <label>梯形排序</label>
+              <select id="ph-ladderize">
+                <option value="up">由小到大 (Up)</option>
+                <option value="down">由大到小 (Down)</option>
+                <option value="none">保持原始</option>
+              </select>
+            </div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>分子钟模型与时间树定年 (TreeTime / LSD)</summary>
+          <div class="fields">
+            <div class="field-col">
+              <label>选择分子钟模型</label>
+              <select id="ph-clock-model">
+                <option value="lsd_strict">严格分子钟 · 最小二乘定年 (LSD Strict，秒级)</option>
+                <option value="lsd_relaxed">宽松局部时钟 · 惩罚似然法 (Relaxed Local)</option>
+                <option value="treetime_strict">TreeTime 严格分子钟 (ML + 90% CI)</option>
+                <option value="treetime_relaxed">TreeTime 宽松分子钟 (ML Relaxed + 90% CI)</option>
+                <option value="rtt_strict">Root-to-Tip 线性回归 (TempEst 粗估)</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label>速率模式</label>
+              <select id="ph-clock-rate-mode">
+                <option value="auto">自动从序列年份估计</option>
+                <option value="fixed">手动指定固定速率 (s/s/y)</option>
+              </select>
+            </div>
+            <div class="field-row" id="ph-clock-rate-row" style="display:none">
+              <label>替换速率 (s/s/y)</label>
+              <input type="number" id="ph-clock-fixed-rate" value="0.0045" step="0.0005" min="0.00001" max="0.1" style="width:96px" title="禽流感 HA 典型速率约 0.003–0.006 subs/site/year">
+            </div>
+            <div class="field-row">
+              <label>序列长度 (bp) / 宽松度</label>
+              <div style="display:flex;gap:5px">
+                <input type="number" id="ph-clock-seqlen" value="1700" step="100" min="200" max="30000" style="width:68px" title="HA 约 1700 bp，用于 Poisson 枝长方差估计">
+                <input type="number" id="ph-clock-slack" value="1.0" step="0.2" min="0.2" max="5.0" style="width:54px" title="宽松时钟弛豫度 (slack)">
+              </div>
+            </div>
+            <div class="field-row">
+              <label>定年前按时间信号自动定根</label>
+              <input type="checkbox" id="ph-clock-reroot">
+            </div>
+            <div class="field-row">
+              <label>显示 90% 置信区间条 (CI)</label>
+              <input type="checkbox" id="ph-show-ci" checked>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="sm primary" id="ph-btn-run-clock" style="flex:1">▶ 应用分子钟重算时间树</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="sm" id="ph-btn-upload-dates" style="flex:1" title="上传两列 CSV/TSV (tip, date) 覆盖自动解析年份">📅 上传日期表</button>
+              <input type="file" id="ph-file-dates" accept=".csv,.tsv,.txt" hidden>
+              <button class="sm subtle" id="ph-btn-audit-dates" title="检查自动提取的最早/最晚采样年份，排查误解析">🔍 核对解析年代</button>
+            </div>
+            <div id="ph-clock-warn-box"></div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>分化时间 (Age/Time) 与节点支持度查询</summary>
+          <div class="fields">
+            <div class="field-col">
+              <label>输入目标序列（查分化时间与祖先支持度）</label>
+              <input type="search" id="ph-query-tip" list="ph-tips-datalist" placeholder="输入序列名，如 Demo_...">
+            </div>
+            <div class="field-col">
+              <label>（可选）对照序列（计算两株 MRCA 分化年代）</label>
+              <input type="search" id="ph-query-ref" list="ph-tips-datalist" placeholder="可选：如 Demo_Vac1_2020">
+            </div>
+            <button class="sm primary" id="ph-btn-query-div">查询分化时间与支持度</button>
+            <div id="ph-div-result" style="font-size:12px;color:var(--ink);line-height:1.6"></div>
+            <hr style="border:0;border-top:1px solid var(--line-soft);margin:2px 0">
+            <div class="field-row">
+              <label>显示节点支持度</label>
+              <input type="checkbox" id="ph-show-support" checked>
+            </div>
+            <div class="field-row">
+              <label>支持度高亮阈值</label>
+              <div style="display:flex;align-items:center;gap:5px">
+                <input type="range" id="ph-support-thr" min="0" max="100" value="70" step="5">
+                <span id="ph-support-thr-v" style="min-width:28px;color:var(--accent);font-weight:600">70</span>
+              </div>
+            </div>
+            <div class="field-row">
+              <label>显示节点年代 (Year/Age)</label>
+              <select id="ph-node-time-mode">
+                <option value="none">不显示</option>
+                <option value="year">估算年份 (Year)</option>
+                <option value="age">距今时间 (Age, yrs)</option>
+              </select>
+            </div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>手动选区与自定义分支着色</summary>
+          <div class="fields">
+            <div style="font-size:11.5px;color:var(--muted)">
+              提示：点击树上任意<b>内部节点</b>可一键选中整个进化分支，或在下方输入关键词批量筛选序列，赋予区域名称和自定义颜色。
+            </div>
+            <div class="field-col">
+              <label>关键词批量选取序列（逗号分隔多关键词）</label>
+              <div style="display:flex;gap:5px">
+                <input type="text" id="ph-sel-kw" placeholder="如 Clade-A, Region_East">
+                <button class="sm" id="ph-btn-sel-kw">选取</button>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px">
+              <span>当前已选序列：<b id="ph-sel-count" style="color:var(--accent)">0</b> 株</span>
+              <button class="sm subtle" id="ph-btn-clear-sel">清空选择</button>
+            </div>
+            <div class="field-row">
+              <label>区域 / 分支名称</label>
+              <input type="text" id="ph-reg-name" placeholder="如 Clade-D (变异株)">
+            </div>
+            <div class="field-row">
+              <label>颜色与高亮样式</label>
+              <div style="display:flex;align-items:center;gap:6px">
+                <input type="color" id="ph-reg-color" value="#b81d64">
+                <select id="ph-reg-style" style="max-width:110px">
+                  <option value="both">树枝 + 侧条/扇区</option>
+                  <option value="branch">仅分支着色彩</option>
+                  <option value="highlight">红点引线标出</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="sm primary" id="ph-btn-add-reg" style="flex:1">＋ 添加着色区域</button>
+              <button class="sm" id="ph-btn-auto-lineages" title="按载入的谱系表自动配色">按谱系一键配色</button>
+            </div>
+            <div class="item-list" id="ph-reg-list"></div>
+          </div>
+        </details>
+
+        <details>
+          <summary>图形细节调节（完全自由调节）</summary>
+          <div class="fields">
+            <div class="field-row"><label>树枝线宽</label><input type="range" id="ph-branch-w" min="0.6" max="3.2" step="0.2" value="1.3"></div>
+            <div class="field-row"><label>叶节点圆点半径</label><input type="range" id="ph-tip-r" min="0" max="5.5" step="0.5" value="2.2"></div>
+            <div class="field-row"><label>标签字号</label><input type="range" id="ph-font-sz" min="6" max="16" step="0.5" value="10"></div>
+            <div class="field-row"><label>显示全部叶标签</label><input type="checkbox" id="ph-show-all-tips"></div>
+            <div class="field-row"><label>显示右侧/外圈分区条</label><input type="checkbox" id="ph-show-bars" checked></div>
+            <div class="field-row"><label>扇形张角 (°)</label><input type="range" id="ph-fan-open" min="5" max="90" step="5" value="24"></div>
+            <div class="field-row"><label>扇形内圆半径</label><input type="range" id="ph-fan-inner" min="15" max="110" step="5" value="48"></div>
+            <div class="field-row"><label>显示比例尺 (0.01)</label><input type="checkbox" id="ph-show-scale" checked></div>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MODULE 1B (NEW): BEAST 1 & BEAST 2 DOWNSTREAM ANALYZER (ZERO JAVA!)
+       ======================================================================== -->
+  <section class="module-page" id="page-beast">
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button class="primary" id="be-btn-open-tree">上传 MCC 时间树 (.tree/.nex)</button>
+        <input type="file" id="be-file-tree" accept=".tree,.tre,.nex,.nexus,.nwk,.txt" hidden>
+        <button class="primary" id="be-btn-open-log">上传 MCMC / GLM 日志 (.log)</button>
+        <input type="file" id="be-file-log" accept=".log,.txt,.tsv" hidden>
+        <button id="be-btn-open-sky">上传天际线表 (.tsv)</button>
+        <input type="file" id="be-file-sky" accept=".tsv,.csv,.txt" hidden>
+        <button class="subtle" id="be-btn-demo">载入 BEAST 示例 (MCC + GLM + Skygrid)</button>
+        <span class="sep-bar"></span>
+        <span class="file-tag" id="be-filename">零 Java 依赖 · 自动兼容 BEAST 1 与 BEAST 2</span>
+      </div>
+      <div class="toolbar-group">
+        <button id="be-btn-svg">导出当前视图 SVG</button>
+        <button id="be-btn-png">导出当前视图 PNG</button>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="canvas-pane">
+        <div class="subbar">
+          <div class="subtabs">
+            <button class="subtab active" data-be-view="mcc">MCC 时间树 &amp; 95% HPD</button>
+            <button class="subtab" data-be-view="glm">GLM 扩散驱动因子 (PIP / BF / 森林图)</button>
+            <button class="subtab" data-be-view="skyline">Skygrid/Skyline &amp; 后验密度 / ESS</button>
+            <button class="subtab" data-be-view="bssvs">BSSVS 离散迁移热图</button>
+          </div>
+          <div class="toolbar-group">
+            <span id="be-log-status" style="font-size:11.5px;color:var(--accent);font-weight:600"></span>
+            <button class="sm" id="be-zoom-in" title="放大">＋</button>
+            <button class="sm" id="be-zoom-out" title="缩小">－</button>
+            <button class="sm" id="be-zoom-fit" title="重置视图">适配画布</button>
+          </div>
+        </div>
+
+        <div class="stage" id="be-stage" style="padding:14px">
+          <div class="empty-hint" id="be-empty">
+            <div>无需安装 Java：直接上传 <b>BEAST 1 / BEAST 2</b> 跑完的 <b>MCC 时间树（TreeAnnotator 输出）</b> 和 <b>.log 文件</b>，或点击「<b>载入 BEAST 示例</b>」</div>
+            <div style="font-size:12px">支持 95% HPD 节点误差棒、日历时间轴美化、离散地理/速率着色、精确 tMRCA 查询、Lemey GLM 贝叶斯因子森林图、Skygrid 群体动态与 BSSVS 迁移矩阵</div>
+          </div>
+          <div id="be-svg-host"></div>
+          <div id="be-table-host"></div>
+        </div>
+
+        <div class="statusbar">
+          <span>就绪 · 自动识别 BEAST 1 (1.10 / X) 与 BEAST 2 (2.6 / 2.7) 标签格式</span>
+          <span>悬停任意节点、误差棒或柱子可查看完整后验数值与 95% HPD</span>
+        </div>
+      </div>
+
+      <aside class="inspector">
+        <div class="info-card">
+          <h4>BEAST MCC 时间树概览</h4>
+          <div class="kv-grid" id="be-summary-kv">
+            <span>识别版本</span><span>—</span>
+            <span>根部 tMRCA</span><span>—</span>
+            <span>95% HPD</span><span>—</span>
+          </div>
+        </div>
+
+        <details open>
+          <summary>精确分化时间 (tMRCA &amp; 95% HPD) 查询</summary>
+          <div class="fields">
+            <div class="field-row">
+              <label>最新采样年份校准</label>
+              <div style="display:flex;gap:4px">
+                <input type="number" id="be-latest-yr" step="0.1" value="2026.9" style="width:78px">
+                <button class="sm" id="be-btn-recal-yr">校准</button>
+              </div>
+            </div>
+            <div class="field-col">
+              <label>输入序列 1（或点击树上叶节点）</label>
+              <input type="search" id="be-q-tip1" list="be-tips-datalist" placeholder="选择序列名...">
+              <datalist id="be-tips-datalist"></datalist>
+            </div>
+            <div class="field-col">
+              <label>（可选）对照序列 2（计算两株 MRCA）</label>
+              <input type="search" id="be-q-tip2" list="be-tips-datalist" placeholder="可选对照序列...">
+            </div>
+            <button class="sm primary" id="be-btn-query">查询精确分化年份与 HPD</button>
+            <div id="be-query-result"></div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>MCC 时间树美化参数</summary>
+          <div class="fields">
+            <div class="field-col">
+              <label>树枝着色依据（自动提取性状 / 速率）</label>
+              <select id="be-color-by"><option value="none">统一深青色</option></select>
+            </div>
+            <div class="field-row"><label>显示 95% HPD 节点条</label><input type="checkbox" id="be-show-hpd" checked></div>
+            <div class="field-row"><label>HPD 误差棒颜色</label><input type="color" id="be-hpd-color" value="#0284c7"></div>
+            <div class="field-row"><label>显示高后验概率节点</label><input type="checkbox" id="be-show-post" checked></div>
+            <div class="field-row">
+              <label>Posterior 阈值</label>
+              <div style="display:flex;align-items:center;gap:5px">
+                <input type="range" id="be-post-thr" min="0.5" max="1.0" step="0.05" value="0.80">
+                <span id="be-post-thr-v" style="min-width:30px;color:var(--accent);font-weight:600">0.80</span>
+              </div>
+            </div>
+            <div class="field-row"><label>节点旁显示估算年份</label><input type="checkbox" id="be-show-node-yr"></div>
+            <div class="field-row"><label>时间轴年份斑马背景</label><input type="checkbox" id="be-show-zebra" checked></div>
+            <div class="field-row"><label>树枝线宽</label><input type="range" id="be-branch-w" min="1.0" max="3.6" step="0.2" value="1.8"></div>
+            <div class="field-row"><label>标签字号</label><input type="range" id="be-font-sz" min="8" max="15" step="0.5" value="11"></div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>MCMC 日志、GLM 与后验参数控制</summary>
+          <div class="fields">
+            <div class="field-row"><label>Burn-in 舍弃比例 (%)</label><input type="number" id="be-burnin" min="0" max="60" step="5" value="10" style="width:74px"></div>
+            <div class="field-row"><label>GLM 零因子先验 P₀</label><input type="number" id="be-prior-null" min="0.1" max="0.9" step="0.1" value="0.5" style="width:74px"></div>
+            <button class="sm primary" id="be-btn-recal-log">按新 Burn-in 重算 ESS / BF</button>
+            <div class="field-col">
+              <label>后验密度图展示参数</label>
+              <select id="be-param-select"></select>
+            </div>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MODULE 1C: CODON SELECTION PRESSURE (Official HyPhy + Fast Screening)
+       ======================================================================== -->
+  <section class="module-page" id="page-selection">
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button class="primary" id="sl-btn-open">上传核酸编码区 FASTA</button>
+        <input type="file" id="sl-file-fa" accept=".fasta,.fa,.fna,.txt" hidden>
+        <button id="sl-btn-demo-small" title="14 株 H5 示例，适合快速体验正式 HyPhy 多方法分析（约 20–40 秒）">载入 14 株快测示例</button>
+        <button class="subtle" id="sl-btn-demo">载入 48 株模拟示例</button>
+        <span class="sep-bar"></span>
+        <label style="font-size:12.5px;color:var(--muted)">亚型：</label>
+        <select id="sl-subtype" style="font-weight:600;color:var(--accent)">
+          <option value="H5">H5 (HA1 成熟编号)</option>
+          <option value="H3">H3</option>
+          <option value="H9">H9</option>
+          <option value="H1">H1</option>
+          <option value="H7">H7</option>
+          <option value="Custom">Custom</option>
+        </select>
+        <span class="file-tag" id="sl-filename">未运行选择压力分析</span>
+      </div>
+      <div class="toolbar-group">
+        <button id="sl-btn-save-sites" title="保存当前显著正选择位点为标准 CSV（可随时拖入晶体结构模块画图）">💾 保存位点 (.csv)</button>
+        <button class="primary" id="sl-btn-to-crystal" title="直接将显著正选择位点发送到 3D 晶体结构模块自动标记/出图">🧬 一键画晶体图</button>
+        <span class="sep-bar"></span>
+        <button id="sl-btn-svg">导出 SVG</button>
+        <button id="sl-btn-png">导出 PNG</button>
+        <button id="sl-btn-csv">导出统计 CSV</button>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="canvas-pane">
+        <div class="subbar">
+          <div class="subtabs">
+            <button class="subtab active" data-sl-view="consensus">多方法联合位点图 (HyPhy 共识)</button>
+            <button class="subtab" data-sl-view="sites">逐位点 κ-SLAC（极速初筛）</button>
+            <button class="subtab" data-sl-view="window">滑动窗口 ω = dN/dS 曲线</button>
+            <button class="subtab" data-sl-view="staged">分时期选择压力演替</button>
+          </div>
+          <div class="toolbar-group" id="sl-json-links" style="gap:5px;font-size:11.5px"></div>
+        </div>
+
+        <div class="stage" id="sl-stage" style="padding:0">
+          <div class="metrics-strip" id="sl-metrics-strip"></div>
+          <div class="hyphy-progress-card" id="sl-hyphy-progress" style="display:none">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <strong id="sl-hyphy-prog-title" style="color:var(--accent)">正在运行本地 HyPhy 多方法分析...</strong>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span id="sl-hyphy-prog-meta" style="color:var(--muted);font-size:11.5px"></span>
+                <button class="sm danger" id="sl-btn-hyphy-cancel">⏹ 停止</button>
+              </div>
+            </div>
+            <div class="progress-bar-wrap"><div class="progress-bar-fill" id="sl-hyphy-prog-bar"></div></div>
+            <pre class="r-log" id="sl-hyphy-log" style="max-height:110px;margin:4px 0 0"></pre>
+          </div>
+          <div style="padding:14px">
+            <div class="empty-hint" id="sl-empty">
+              <div>上传核酸编码区 FASTA（≥ 4 条序列），或点击「<b>载入 14 株快测示例</b> / <b>48 株模拟示例</b>」</div>
+              <div style="font-size:12px">支持 <b>🧬 本地正式 HyPhy 2.5（Datamonkey 同源：MEME / FUBAR / FEL / SLAC / BUSTED / aBSREL，可发表）</b> 与 <b>⚡ 无树极速初筛（2–3 秒）</b> 双引擎；检出位点可保存为文件或一键送入 3D 晶体结构出图</div>
+            </div>
+            <div id="sl-busted-host"></div>
+            <div id="sl-svg-host"></div>
+            <div id="sl-table-host"></div>
+          </div>
+        </div>
+
+        <div class="statusbar">
+          <span id="sl-status-left">就绪 · 双引擎：正式 HyPhy（MG94×REV 系统发育似然模型）+ 极速初筛</span>
+          <span id="sl-status-right">悬停位点查看 MEME / FUBAR / FEL / SLAC 精确统计值</span>
+        </div>
+      </div>
+
+      <aside class="inspector">
+        <details open>
+          <summary>🧬 正式 HyPhy 多方法引擎（Datamonkey 同源）</summary>
+          <div class="fields">
+            <div id="sl-hyphy-status" style="font-size:11.8px;padding:6px 8px;border-radius:4px;background:var(--tint);border:1px solid #cce4e0">正在检测本机 HyPhy...</div>
+            <div class="field-col">
+              <label>勾选分析方法（推荐至少选 MEME + FUBAR + FEL）</label>
+              <div class="hyphy-method-grid" id="sl-hyphy-methods">
+                <label class="hyphy-m-chip" title="偶发性正选择（流感抗原逃逸必做）"><input type="checkbox" value="meme" checked><span class="m-tag">MEME</span><span class="m-sub">偶发位点</span></label>
+                <label class="hyphy-m-chip" title="贝叶斯持续性选择（速度快、高灵敏）"><input type="checkbox" value="fubar" checked><span class="m-tag">FUBAR</span><span class="m-sub">贝叶斯</span></label>
+                <label class="hyphy-m-chip" title="固定效应最大似然 LRT 持续性选择"><input type="checkbox" value="fel" checked><span class="m-tag">FEL</span><span class="m-sub">似然 LRT</span></label>
+                <label class="hyphy-m-chip" title="基于系统发育树祖先重构的正式 SLAC"><input type="checkbox" value="slac" checked><span class="m-tag">SLAC</span><span class="m-sub">祖先计数</span></label>
+                <label class="hyphy-m-chip" title="检验整个基因是否存在偶发正选择（耗时较长）"><input type="checkbox" value="busted"><span class="m-tag">BUSTED</span><span class="m-sub">基因整体</span></label>
+                <label class="hyphy-m-chip" title="识别哪些特定分支经历了正选择（耗时较长）"><input type="checkbox" value="absrel"><span class="m-tag">aBSREL</span><span class="m-sub">分支级</span></label>
+              </div>
+            </div>
+            <div class="field-row">
+              <label>p-value 阈值 (MEME/FEL/SLAC)</label>
+              <select id="sl-hyphy-alpha">
+                <option value="0.05">0.05 (严格)</option>
+                <option value="0.10" selected>0.10 (Datamonkey 推荐)</option>
+                <option value="0.20">0.20 (探索性)</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label>FUBAR 后验概率 PP 阈值</label>
+              <select id="sl-hyphy-pp">
+                <option value="0.95">0.95 (严格)</option>
+                <option value="0.90" selected>0.90 (Datamonkey 推荐)</option>
+                <option value="0.85">0.85 (探索性)</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label>共识筛选（高亮 & 导出）</label>
+              <select id="sl-min-consensus">
+                <option value="1">≥ 1 种方法检出</option>
+                <option value="2" selected>≥ 2 种方法共识（论文推荐）</option>
+                <option value="3">≥ 3 种方法强共识</option>
+              </select>
+            </div>
+            <div class="field-col">
+              <label>系统发育树来源</label>
+              <select id="sl-tree-source">
+                <option value="auto">自动 FastTree 构建 GTR 进化树（推荐）</option>
+                <option value="phylo">复用第 1 页已载入的进化树</option>
+                <option value="upload">上传自定义 Newick 树文件 (.nwk)</option>
+              </select>
+              <div id="sl-tree-upload-row" style="display:none;margin-top:4px;gap:5px;align-items:center">
+                <button class="sm" id="sl-btn-pick-tree">选择树文件</button>
+                <input type="file" id="sl-file-tree" accept=".nwk,.treefile,.tre,.nex,.txt" hidden>
+                <span id="sl-tree-filename" style="font-size:11px;color:var(--muted)">未选择</span>
+              </div>
+            </div>
+            <div class="field-row">
+              <label>去重相同序列（官方推荐加速）</label>
+              <input type="checkbox" id="sl-hyphy-dedup" checked>
+            </div>
+            <div class="field-row">
+              <label>CPU 多线程数</label>
+              <input type="number" id="sl-hyphy-cpu" min="1" max="32" value="6" style="width:74px">
+            </div>
+            <button class="sm primary" id="sl-btn-run-hyphy">▶ 启动正式 HyPhy 多方法分析</button>
+            <div style="font-size:11px;color:var(--muted);line-height:1.5">
+              提示：14–50 株约需 20–60 秒；200–345 株约需数分钟（与 Datamonkey 同等算法，本地多线程免排队）。
+            </div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>🔗 位点导出与 3D 晶体联动</summary>
+          <div class="fields">
+            <div class="field-row">
+              <label>送入晶体后自动 PyMOL 出图</label>
+              <input type="checkbox" id="sl-crystal-autorender" checked>
+            </div>
+            <div id="sl-export-preview" style="font-size:11.5px;color:var(--accent)">请先运行分析以提取显著正选择位点</div>
+            <div style="display:flex;gap:6px">
+              <button class="sm" id="sl-btn-save-sites-side" style="flex:1">💾 保存位点 (.csv)</button>
+              <button class="sm primary" id="sl-btn-to-crystal-side" style="flex:1">🧬 一键画晶体图</button>
+            </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>⚡ 极速初筛参数（无树近似，2–3 秒）</summary>
+          <div class="fields">
+            <div style="font-size:11.2px;color:var(--warn);background:#fffbeb;border:1px solid #fcd34d;border-radius:4px;padding:5px 7px;line-height:1.45">
+              说明：极速初筛基于众数密码子近似，适合快速看趋势与滑动窗口/分期 ω；正式论文发表请使用上方 <b>HyPhy 多方法引擎</b>。
+            </div>
+            <div class="field-row">
+              <label>初筛显著性 α (p-value)</label>
+              <select id="sl-alpha">
+                <option value="0.05">0.05 (严格)</option>
+                <option value="0.10" selected>0.10 (推荐)</option>
+                <option value="0.20">0.20 (探索性)</option>
+              </select>
+            </div>
+            <div class="field-row"><label>滑动窗口宽度 (aa)</label><input type="number" id="sl-win-sz" min="5" max="45" value="15" style="width:74px"></div>
+            <div class="field-row"><label>滑动窗口步长 (aa)</label><input type="number" id="sl-win-st" min="1" max="15" value="3" style="width:74px"></div>
+            <div class="field-row"><label>过滤 Sanger 末端移码</label><input type="checkbox" id="sl-trim" checked></div>
+            <button class="sm" id="sl-btn-recalc">⚡ 运行极速初筛 &amp; 刷新窗口/分期图</button>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MODULE 2: MULTI-SUBTYPE VARIATION TABLE, SEQUENCE LOGO & HEATMAP
+       ======================================================================== -->
+  <section class="module-page" id="page-variation">
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button class="primary" id="var-btn-open">上传 FASTA 序列（核酸或蛋白）</button>
+        <input type="file" id="var-file-fa" accept=".fasta,.fa,.fna,.faa,.txt" hidden>
+        <button class="subtle" id="var-btn-demo">载入模拟 H5 示例 (14 株)</button>
+        <span class="sep-bar"></span>
+        <label style="font-size:12.5px;color:var(--muted)">病毒亚型工作区：</label>
+        <select id="var-subtype" style="font-weight:600;color:var(--accent)">
+          <option value="H5">H5 (HA1 成熟编号 · Site A–E)</option>
+          <option value="H3">H3 (经典 Wiley H3 · Site A–E)</option>
+          <option value="H9">H9 (H9N2 · Site I/II + A–E)</option>
+          <option value="H1">H1 (Caton · Sa/Sb/Ca1/Ca2/Cb)</option>
+          <option value="H7">H7 (H7N9 · Site A–E)</option>
+          <option value="Custom">Custom (任意蛋白自定义)</option>
+        </select>
+      </div>
+      <div class="toolbar-group">
+        <button id="var-btn-save-sites" title="导出差异位点清单 CSV（可独立保存，随时拖入晶体结构模块画图）">💾 保存差异位点 (.csv)</button>
+        <button class="primary" id="var-btn-to-crystal" title="直接连通晶体结构模块，自动标红差异位点并可自动渲染高清 3D 图">🧬 一键画晶体图</button>
+        <span class="sep-bar"></span>
+        <button id="var-btn-svg">导出当前视图 SVG</button>
+        <button id="var-btn-png">导出当前视图 PNG</button>
+        <button id="var-btn-xlsx">导出着色 Excel (.xlsx)</button>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="canvas-pane">
+        <div class="subbar">
+          <div class="subtabs">
+            <button class="subtab active" data-var-view="table">抗原位点对比表（图三样式）</button>
+            <button class="subtab" data-var-view="logo">氨基酸序列 Logo（字母大小表示频率）</button>
+            <button class="subtab" data-var-view="heatmap">全长变异性热图 &amp; Shannon 熵</button>
+          </div>
+          <div class="toolbar-group">
+            <span id="var-meta-badge" style="font-size:12px;color:var(--muted)"></span>
+          </div>
+        </div>
+
+        <div class="stage" id="var-stage" style="padding:14px">
+          <div class="empty-hint" id="var-empty">
+            <div>选择病毒亚型（<b>H5 / H3 / H9 / H1 / H7 / Custom</b>），上传 FASTA 或点击「<b>载入内置示例</b>」</div>
+            <div style="font-size:12px">自动识别蛋白起始氨基酸（支持手动微调），自由编辑抗原位点区间与配色，生成着色表、WebLogo 氨基酸字母频率图与变异性热图</div>
+          </div>
+          <div id="var-svg-host"></div>
+        </div>
+
+        <div class="statusbar">
+          <span id="var-status-left">就绪 · 悬停序列 Logo 或热图柱可查看各残基精确百分比</span>
+          <span id="var-status-right"></span>
+        </div>
+      </div>
+
+      <aside class="inspector">
+        <details open>
+          <summary>编号起点与对照设置（自动识别 + 手动调节）</summary>
+          <div class="fields">
+            <div class="field-col">
+              <label>基准对照毒株（表首行）</label>
+              <select id="var-ref-select"></select>
+            </div>
+            <div class="field-row">
+              <label>起始氨基酸偏移 (信号肽)</label>
+              <input type="number" id="var-start-offset" min="0" max="150" value="16" title="自动识别成熟蛋白起始位置，也可随时手动修改">
+            </div>
+            <div class="field-row">
+              <label>分析长度 (AA，如 HA1=323)</label>
+              <input type="number" id="var-ha1-end" min="20" max="600" value="323">
+            </div>
+            <div class="field-row">
+              <label>仅显示存在变异的位点</label>
+              <input type="checkbox" id="var-only-changed" checked>
+            </div>
+            <div class="field-row">
+              <label>Sanger 末端移码过滤</label>
+              <input type="checkbox" id="var-trim-edges" checked>
+            </div>
+            <button class="sm primary" id="var-btn-recalc">应用编号并刷新分析</button>
+          </div>
+        </details>
+
+        <details open>
+          <summary>🔗 差异位点保存 &amp; 晶体结构自动出图</summary>
+          <div class="fields">
+            <div class="field-col">
+              <label>提取差异位点方式</label>
+              <select id="var-export-mode">
+                <option value="strain">指定单株 vs 参考株的差异位点（精确 A136B）</option>
+                <option value="table">当前抗原对比表所有变异位点</option>
+                <option value="entropy">高变热点位点（Shannon 熵 ≥ 阈值）</option>
+              </select>
+            </div>
+            <div class="field-col" id="var-export-strain-row">
+              <label>目标对比毒株（与上方基准对照株比较）</label>
+              <select id="var-export-strain"></select>
+            </div>
+            <div class="field-row">
+              <label>仅限当前抗原区域内位点</label>
+              <input type="checkbox" id="var-export-regions-only" checked>
+            </div>
+            <div class="field-row">
+              <label>一键发送后自动渲染 PyMOL 高清图</label>
+              <input type="checkbox" id="var-crystal-autorender" checked>
+            </div>
+            <div id="var-export-preview" style="font-size:11.5px;color:var(--accent);line-height:1.45">载入序列后即可自动汇总差异位点</div>
+            <div style="display:flex;gap:6px">
+              <button class="sm" id="var-btn-save-sites-side" style="flex:1">💾 保存位点 (.csv)</button>
+              <button class="sm primary" id="var-btn-to-crystal-side" style="flex:1">🧬 一键画晶体图</button>
+            </div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>抗原区域区间与颜色编辑（完全自定义）</summary>
+          <div class="fields">
+            <div class="item-list" id="var-regions-editor"></div>
+            <div style="display:flex;gap:6px;margin-top:4px">
+              <button class="sm" id="var-btn-add-region" style="flex:1">＋ 新增区域</button>
+              <button class="sm subtle" id="var-btn-reset-regions">恢复亚型默认</button>
+            </div>
+            <div class="field-row">
+              <label>差异突变高亮填充 / 边框</label>
+              <div style="display:flex;gap:5px">
+                <input type="color" id="var-mut-bg" value="#fee2e2" title="差异底色">
+                <input type="color" id="var-mut-fg" value="#b91c1c" title="差异文字与边框色">
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>序列 Logo 与变异性热图参数</summary>
+          <div class="fields">
+            <div class="field-row">
+              <label>Logo 位点筛选</label>
+              <select id="var-logo-mode">
+                <option value="variable">仅显示变异位点</option>
+                <option value="range">自定义起止区间</option>
+                <option value="regions">仅显示抗原区域位点</option>
+              </select>
+            </div>
+            <div class="field-row" id="var-logo-range-row" style="display:none">
+              <label>位点范围</label>
+              <div style="display:flex;gap:4px;align-items:center">
+                <input type="number" id="var-logo-start" value="115" style="width:62px"> –
+                <input type="number" id="var-logo-end" value="198" style="width:62px">
+              </div>
+            </div>
+            <div class="field-row">
+              <label>Logo 纵轴高度模式</label>
+              <select id="var-logo-scale">
+                <option value="freq">残基频率比例 (0–100%，直观)</option>
+                <option value="bits">信息熵含量 (Bits，WebLogo 标准)</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label>高变熵阈值 (bits)</label>
+              <div style="display:flex;align-items:center;gap:5px">
+                <input type="range" id="var-ent-thr" min="0.1" max="1.5" step="0.05" value="0.60">
+                <span id="var-ent-thr-v" style="min-width:30px;color:var(--accent);font-weight:600">0.60</span>
+              </div>
+            </div>
+            <div class="field-row">
+              <label>列宽 / 字号调节</label>
+              <input type="range" id="var-cell-w" min="26" max="54" step="2" value="36">
+            </div>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MODULE 3: 3D CRYSTAL STRUCTURE (NO ATOM LIMIT!) & PHYSICOCHEMICAL SIM
+       ======================================================================== -->
+  <section class="module-page" id="page-structure">
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button class="primary" id="st-btn-open">上传晶体结构 (.pdb / .cif)</button>
+        <input type="file" id="st-file-pdb" accept=".pdb,.cif,.ent" hidden>
+        <button class="subtle" id="st-btn-demo">载入内置 H5 晶体结构 (2FK0 三聚体)</button>
+        <span class="sep-bar"></span>
+        <span class="file-tag" id="st-filename">未载入结构</span>
+      </div>
+      <div class="toolbar-group">
+        <button class="primary" id="st-btn-render-img4">生成高清表面晶体图（图四样式）</button>
+        <a id="st-dl-svg" href="#" style="display:none"><button>导出 SVG</button></a>
+        <a id="st-dl-png" href="#" style="display:none"><button>导出 PNG</button></a>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="canvas-pane">
+        <div class="subbar">
+          <div class="subtabs">
+            <button class="subtab active" data-st-view="interactive">轻量化交互 3D 预览（无原子数上限）</button>
+            <button class="subtab" data-st-view="surface">高清分子表面图（PyMOL 图四样式）</button>
+            <button class="subtab" data-st-view="physchem">结构基础特征 &amp; A→B 突变理化分析</button>
+          </div>
+          <div class="toolbar-group" id="st-canvas-toolbar" style="gap:5px">
+            <div class="mode-toggle" title="切换左键拖动行为（右键拖动始终为另一模式）">
+              <button id="st-mode-rotate" class="active">🔄 旋转</button>
+              <button id="st-mode-pan">✋ 平移</button>
+            </div>
+            <button class="sm" id="st-view-front" title="正面 (0°, 0°)">正面</button>
+            <button class="sm" id="st-view-side" title="侧面 (90°, 0°)">侧面</button>
+            <button class="sm" id="st-view-top" title="顶视 RBS (0°, 90°)">顶视</button>
+            <button class="sm" id="st-zoom-in" title="放大">＋</button>
+            <button class="sm" id="st-zoom-out" title="缩小">－</button>
+            <button class="sm" id="st-view-reset" title="重置视角与居中">重置</button>
+            <span id="st-rot-readout" style="font-size:11.5px;color:var(--accent);font-weight:600;margin-left:2px">Y: 16° · X: 0°</span>
+          </div>
+        </div>
+
+        <!-- View A: Fast Residue-Indexed 3D Canvas (Handles 100,000+ atom PDBs with ZERO lag!) -->
+        <div class="stage interactive-svg rotate-mode" id="st-stage-3d">
+          <div class="empty-hint" id="st-empty">
+            <div>点击「<b>载入内置 H5 晶体结构 (2FK0)</b>」或上传任意 <b>PDB / mmCIF</b> 文件（支持大分子三聚体，不限原子数）</div>
+            <div style="font-size:12px">左键拖动 360° 自由旋转 · 右键（或 Shift+左键 / 切换平移模式）拖动画布 · 滚轮缩放 · 单击残基快速标记</div>
+          </div>
+          <canvas id="st-canvas" class="stage-canvas-abs" style="display:none"></canvas>
+        </div>
+
+        <!-- View B: Image-4-grade Interactive PyMOL Molecular Surface Viewport (Pan/Zoom + Live Drag-to-Rotate Re-render!) -->
+        <div class="stage" id="st-stage-surface" style="display:none;overflow:hidden">
+          <div class="surface-viewport rotate-mode" id="st-surface-viewport">
+            <div id="st-surface-placeholder" style="color:var(--muted);text-align:center;padding:30px;max-width:520px;line-height:1.7">
+              在右侧选好抗原区域颜色和手动标记的突变位点后，点击顶部「<b>生成高清表面晶体图（图四样式）</b>」，后台将调用 PyMOL 渲染高质感分子表面 + 零交叉水平引线矢量 SVG 与 300 DPI PNG。<br>
+              <span style="font-size:12px;color:var(--accent)">渲染后支持：<b>平移模式</b>自由拖拽/滚轮缩放图片 · <b>旋转模式</b>拖动实时预览 3D 角度并松手自动重渲染 PyMOL！</span>
+            </div>
+            <img id="st-surface-img" class="surface-img-layer" style="display:none" alt="PyMOL Molecular Surface">
+            <canvas id="st-surface-ghost" class="surface-ghost-canvas"></canvas>
+            <div class="surface-hud" id="st-surface-hud" style="display:none">
+              <span id="st-surface-meta">PyMOL 就绪</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- View C: Physicochemical Baseline & A -> B Site Mutation Simulator -->
+        <div class="stage" id="st-stage-physchem" style="display:none;padding:0">
+          <div class="metrics-strip" id="st-base-metrics"></div>
+          <div style="padding:14px">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+              <h4 style="font-size:13.5px;color:var(--ink)">单点 / 多点突变（A → B）理化性质与三维微环境变化表</h4>
+              <button class="sm" id="st-btn-export-pc-csv">导出理化变化表 (CSV)</button>
+            </div>
+            <div id="st-pc-chain-delta" style="margin-bottom:10px"></div>
+            <div style="overflow:auto">
+              <table class="data-tbl" id="st-pc-table">
+                <thead>
+                  <tr>
+                    <th>突变 (A→B)</th><th>PDB号</th><th>类型变化</th><th>电荷变化 (Δq)</th>
+                    <th>疏水性 (ΔKD)</th><th>体积 (ΔÅ³)</th><th>表面积 (ΔÅ²)</th><th>分子量 (ΔDa)</th>
+                    <th>Grantham 距离</th><th>BLOSUM62</th><th>空间暴露度</th><th>10Å 周边带电残基</th><th>糖基化影响</th>
+                  </tr>
+                </thead>
+                <tbody id="st-pc-tbody">
+                  <tr><td colspan="13" style="text-align:center;color:var(--muted);padding:18px">在右侧「位点突变理化模拟器」选择位点与突变氨基酸并点击计算</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="statusbar">
+          <span id="st-status-left">就绪 · 残基级索引引擎（即使 >50,000 原子 PDB 也可秒开）</span>
+          <span id="st-status-right"></span>
+        </div>
+      </div>
+
+      <aside class="inspector">
+        <div class="info-card" id="st-summary-card">
+          <h4>晶体结构与坐标映射</h4>
+          <div class="kv-grid" id="st-summary-kv">
+            <span>结构文件</span><span>—</span>
+            <span>原始原子数</span><span>—</span>
+            <span>构象残基数</span><span>—</span>
+          </div>
+        </div>
+
+        <details open>
+          <summary>位点文件拖入 &amp; 手动标记（用于图四）</summary>
+          <div class="fields">
+            <div class="site-dropzone" id="st-site-dropzone" title="支持拖入或点击上传 .csv / .tsv / .json / .txt 位点文件">
+              <div><strong>📂 拖入差异/正选择位点文件到此处</strong>（或点击选择）</div>
+              <div class="dz-sub">兼容「变异位点 / 选择压力」导出的 CSV/JSON，或手写 <code>P136S</code> / <code>pos,label</code> 表格</div>
+              <input type="file" id="st-file-sites" accept=".csv,.tsv,.json,.txt" hidden>
+            </div>
+            <div class="field-row">
+              <label>导入时替换原有标记</label>
+              <input type="checkbox" id="st-import-replace" checked>
+            </div>
+            <div class="field-row">
+              <label>导入后自动调用 PyMOL 渲染高清图</label>
+              <input type="checkbox" id="st-import-autorender" checked>
+            </div>
+            <hr style="border:0;border-top:1px solid var(--line-soft);margin:2px 0">
+            <div class="field-row">
+              <label>手动位点编号</label>
+              <input type="text" id="st-mk-pos" placeholder="如 136 或 189" style="max-width:110px">
+            </div>
+            <div class="field-row">
+              <label>显示文字标签</label>
+              <input type="text" id="st-mk-label" placeholder="如 P136S 或 K189N">
+            </div>
+            <div class="field-row">
+              <label>标记高亮颜色</label>
+              <input type="color" id="st-mk-color" value="#e11d48">
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="sm primary" id="st-btn-add-mk" style="flex:1">＋ 添加标记位点</button>
+              <button class="sm subtle" id="st-btn-demo-mks">载入图四示例</button>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <button class="sm" id="st-btn-export-mks" style="flex:1" title="把当前标记位点存为标准 CSV，方便下次直接拖入复用">💾 保存当前标记</button>
+              <button class="sm" id="st-btn-mks-to-sim" style="flex:1" title="将标记中所有 A136B 形式突变直接灌入下方理化模拟器">⚗ 算理化变化</button>
+              <button class="sm subtle" id="st-btn-clear-mks">清空</button>
+            </div>
+            <div class="item-list" id="st-mk-list"></div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>位点突变理化模拟器（手动选 A → B）</summary>
+          <div class="fields">
+            <div class="field-row">
+              <label>选择位点</label>
+              <select id="st-sim-pos"></select>
+            </div>
+            <div class="field-row">
+              <label>野生型 A → 突变型 B</label>
+              <div style="display:flex;align-items:center;gap:5px">
+                <strong id="st-sim-wt" style="min-width:22px;text-align:center;color:var(--accent)">—</strong>
+                <span>→</span>
+                <select id="st-sim-mut" style="width:68px"></select>
+              </div>
+            </div>
+            <div class="field-row">
+              <label>计算环境 pH 值</label>
+              <div style="display:flex;align-items:center;gap:5px">
+                <input type="range" id="st-sim-ph" min="5.0" max="8.5" step="0.1" value="7.4">
+                <span id="st-sim-ph-v" style="min-width:28px;color:var(--accent);font-weight:600">7.4</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="sm primary" id="st-btn-sim-add" style="flex:1">＋ 加入突变并计算</button>
+              <button class="sm subtle" id="st-btn-sim-clear">清空</button>
+            </div>
+            <div style="font-size:11.5px;color:var(--muted)">也支持批量输入（如 <code>P136S, K189N, G268E</code>）：</div>
+            <div style="display:flex;gap:5px">
+              <input type="text" id="st-sim-batch" placeholder="P136S, K189N, G268E">
+              <button class="sm" id="st-btn-sim-batch">批量算</button>
+            </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>表面着色区域与 PyMOL 渲染设置</summary>
+          <div class="fields">
+            <div class="field-row">
+              <label>亚型编号映射</label>
+              <select id="st-subtype">
+                <option value="H5">H5 (自动对齐 2FK0)</option>
+                <option value="H3">H3 (PDB 原始编号)</option>
+                <option value="H9">H9</option>
+                <option value="Custom">PDB 原始编号</option>
+              </select>
+            </div>
+            <div class="field-row"><label>水平旋转角 (Y°)</label><input type="range" id="st-rot-y" min="-180" max="180" step="2" value="16"></div>
+            <div class="field-row"><label>垂直俯仰角 (X°)</label><input type="range" id="st-rot-x" min="-180" max="180" step="2" value="0"></div>
+            <div class="field-row">
+              <label>表面样式</label>
+              <select id="st-rep"><option value="surface">分子表面 (Surface · 图四)</option><option value="cartoon">飘带卡通 (Cartoon)</option></select>
+            </div>
+            <div class="field-row">
+              <label>清晰度</label>
+              <select id="st-quality"><option value="preview">快速预览</option><option value="standard" selected>出版标准</option><option value="high">超清大图</option></select>
+            </div>
+            <div class="field-row"><label>生物三聚体模式</label><input type="checkbox" id="st-trimer" checked></div>
+            <div class="field-row"><label>显示底部图例</label><input type="checkbox" id="st-legend" checked></div>
+            <div class="item-list" id="st-regions-list"></div>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MODULE 4: ANTIGENIC CARTOGRAPHY (2D / 3D / AUTO HI TABLE PARSER)
+       ======================================================================== -->
+  <section class="module-page" id="page-antigenic">
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button class="primary" id="ag-btn-open">上传交叉 HI 表 (.csv / .xlsx)</button>
+        <input type="file" id="ag-file-hi" accept=".csv,.tsv,.xlsx,.xls" hidden>
+        <button class="subtle" id="ag-btn-demo">载入模拟 HI 示例 (14株 × 8血清)</button>
+        <span class="sep-bar"></span>
+        <a href="/api/antigenic/template?fmt=csv"><button class="sm">⬇ 标准模板 (.csv)</button></a>
+        <a href="/api/antigenic/template?fmt=xlsx"><button class="sm">⬇ 标准模板 (.xlsx)</button></a>
+      </div>
+      <div class="toolbar-group">
+        <button class="primary" id="ag-btn-run">▶ 运行 Racmacs (2D + 3D)</button>
+        <button id="ag-btn-svg">导出 SVG</button>
+        <button id="ag-btn-png">导出 PNG</button>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="canvas-pane">
+        <div class="subbar">
+          <div class="subtabs">
+            <button class="subtab active" data-ag-view="2d">2D 交互抗原图谱（可拖动标签）</button>
+            <button class="subtab" data-ag-view="3d">3D 立体抗原图谱（带落点虚线）</button>
+            <button class="subtab" data-ag-view="table">自动识别 HI 表 &amp; AU 距离矩阵</button>
+          </div>
+          <div class="toolbar-group" id="ag-metrics-inline" style="font-size:12px;color:var(--accent);font-weight:600"></div>
+        </div>
+
+        <!-- 2D Interactive SVG Map (Image 7 style, draggable labels!) -->
+        <div class="stage interactive-svg" id="ag-stage-2d">
+          <div class="empty-hint" id="ag-empty">
+            <div>请上传标准交叉 HI 表格（自动识别<b>抗原行</b>、<b>血清列</b>与 <code>&lt;80</code> 删失滴度），或点击「<b>载入内置 HI 示例</b>」</div>
+            <div style="font-size:12px">支持 Racmacs 2D &amp; 3D 抗原制图；2D 图中可直接用鼠标拖动任意毒株标签调整位置，导出可编辑矢量 SVG 与高清 PNG</div>
+          </div>
+          <svg id="ag-svg-2d" style="width:100%;height:100%;display:none"></svg>
+        </div>
+
+        <!-- 3D Interactive + Image 6 Style Render -->
+        <div class="stage" id="ag-stage-3d" style="display:none;padding:10px">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:12px;height:100%;min-height:460px">
+            <div style="display:flex;flex-direction:column;border:1px solid var(--line-soft);border-radius:5px;overflow:hidden">
+              <div style="padding:7px 10px;background:#fafcfc;border-bottom:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center;font-size:12px">
+                <strong>实时旋转 3D 抗原空间（拖动旋转，含垂直落点虚线）</strong>
+                <span id="ag-3d-angle-lbl" style="color:var(--accent)">俯仰 22° · 方位 42°</span>
+              </div>
+              <div style="position:relative;flex:1;min-height:360px;overflow:hidden">
+                <canvas id="ag-canvas-3d" class="stage-canvas-abs" style="cursor:grab"></canvas>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;border:1px solid var(--line-soft);border-radius:5px;overflow:hidden">
+              <div style="padding:7px 10px;background:#fafcfc;border-bottom:1px solid var(--line-soft);display:flex;justify-content:space-between;align-items:center;font-size:12px">
+                <strong>高清 3D 出版图（图六样式 · SVG/PNG 同步）</strong>
+                <div style="display:flex;gap:5px">
+                  <button class="sm primary" id="ag-btn-render-3d">按当前视角出图</button>
+                  <a id="ag-3d-dl-svg" href="#" style="display:none"><button class="sm">SVG</button></a>
+                  <a id="ag-3d-dl-png" href="#" style="display:none"><button class="sm">PNG</button></a>
+                </div>
+              </div>
+              <div id="ag-3d-img-box" style="flex:1;display:flex;align-items:center;justify-content:center;padding:8px;overflow:auto;background:white">
+                <span style="color:var(--muted);font-size:12px">旋转左侧 3D 视角满意后，点击「按当前视角出图」生成带 1 AU 标尺的高清矢量 SVG/PNG</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Auto-Parsed HI Table & Pairwise AU Distance Matrix -->
+        <div class="stage" id="ag-stage-table" style="display:none;padding:14px">
+          <div id="ag-parse-banner" class="info-card" style="margin:0 0 12px 0"></div>
+          <h4 style="font-size:13px;margin-bottom:6px">自动识别的交叉 HI 矩阵（可直接在右侧修改分组颜色）</h4>
+          <div style="overflow:auto;max-height:280px;margin-bottom:14px"><table class="data-tbl" id="ag-hi-tbl"></table></div>
+          <h4 style="font-size:13px;margin-bottom:6px">两两抗原距离矩阵（AU，1 AU = 2 倍 HI 滴度差异）</h4>
+          <div style="overflow:auto;max-height:280px"><table class="data-tbl" id="ag-dist-tbl"></table></div>
+        </div>
+
+        <div class="statusbar">
+          <span id="ag-status-left">就绪 · 2D 图中拖动任意文字标签可微调排布，双击标签还原</span>
+          <span id="ag-status-right"></span>
+        </div>
+      </div>
+
+      <aside class="inspector">
+        <details open>
+          <summary>Racmacs 计算参数</summary>
+          <div class="fields">
+            <div class="field-row">
+              <label>制图维度</label>
+              <select id="ag-dims">
+                <option value="both">2D + 3D 同时构建</option>
+                <option value="2d">仅 2D 平面</option>
+                <option value="3d">仅 3D 立体</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label>优化重启次数</label>
+              <div style="display:flex;align-items:center;gap:5px">
+                <input type="range" id="ag-restarts" min="50" max="1000" step="50" value="300">
+                <span id="ag-restarts-v" style="min-width:34px;color:var(--accent);font-weight:600">300</span>
+              </div>
+            </div>
+            <div class="field-row">
+              <label>最小列基线</label>
+              <select id="ag-min-basis">
+                <option value="none">none (标准)</option>
+                <option value="640">640</option>
+                <option value="1280">1280</option>
+                <option value="2560">2560</option>
+              </select>
+            </div>
+            <div class="field-row"><label>执行 1D–4D 维度检验</label><input type="checkbox" id="ag-dimtest" checked></div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>2D / 3D 视觉与坐标轴自由调节</summary>
+          <div class="fields">
+            <div class="field-row"><label>横轴 / 纵轴名称</label>
+              <div style="display:flex;gap:4px">
+                <input type="text" id="ag-xlab" value="MDS1" style="width:66px">
+                <input type="text" id="ag-ylab" value="MDS2" style="width:66px">
+              </div>
+            </div>
+            <div class="field-row"><label>显示 1 AU 正交网格</label><input type="checkbox" id="ag-show-grid" checked></div>
+            <div class="field-row"><label>显示 1 AU 比例尺</label><input type="checkbox" id="ag-show-scale" checked></div>
+            <div class="field-row"><label>显示参考血清 (空心方框)</label><input type="checkbox" id="ag-show-sera" checked></div>
+            <div class="field-row"><label>显示毒株标签</label><input type="checkbox" id="ag-show-labels" checked></div>
+            <div class="field-row"><label>显示 3D 垂直落点虚线</label><input type="checkbox" id="ag-show-drop" checked></div>
+            <div class="field-row"><label>显示图例</label><input type="checkbox" id="ag-show-legend" checked></div>
+            <div class="field-row"><label>抗原点大小</label><input type="range" id="ag-pt-sz" min="4" max="14" step="0.5" value="8"></div>
+            <div class="field-row"><label>标签字号</label><input type="range" id="ag-font-sz" min="8" max="16" step="0.5" value="11"></div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>2 AU 漂移圈（支持多疫苗株同时叠加）</summary>
+          <div class="fields">
+            <div class="field-row">
+              <label>选择中心株</label>
+              <select id="ag-drift-sel"></select>
+            </div>
+            <div class="field-row">
+              <label>半径 (AU) &amp; 颜色</label>
+              <div style="display:flex;align-items:center;gap:5px">
+                <input type="number" id="ag-drift-r" value="2.0" step="0.5" min="0.5" max="6" style="width:60px">
+                <input type="color" id="ag-drift-col" value="#1f6fa8">
+                <button class="sm" id="ag-btn-add-drift">＋ 添加</button>
+              </div>
+            </div>
+            <div class="item-list" id="ag-drift-list"></div>
+          </div>
+        </details>
+
+        <details open>
+          <summary>分组配色管理（点击色块实时改色）</summary>
+          <div class="fields">
+            <div class="item-list" id="ag-group-colors"></div>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MODULE 5: ENVIRONMENT INSTALLER, SOFTWARE PATHS & WORKSPACE FILES
+       ======================================================================== -->
+  <section class="module-page" id="page-setup">
+    <div class="setup-grid">
+      <div class="panel-card">
+        <h3>1. 本地分析软件状态与一键安装</h3>
+        <div id="setup-env-details" style="font-size:12.5px;line-height:1.8;margin-bottom:12px">检测中...</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button class="primary sm" id="setup-install-py">安装 / 补齐 Python 依赖</button>
+          <button class="primary sm" id="setup-install-r">安装 / 补齐 R 包 (Racmacs / ggtree)</button>
+          <button class="sm" id="setup-refresh-env">刷新检测</button>
+        </div>
+        <div style="font-size:12px;color:var(--ink);font-weight:600;margin:6px 0 2px">新电脑首次配置指南（含 HyPhy 多方法选择压力 + MAFFT/IQ-TREE/MrBayes + PyMOL）：</div>
+        <div style="font-size:11.5px;color:var(--muted)">① Windows 首次启用 Ubuntu WSL（在管理员 PowerShell 中运行一次并重启）：</div>
+        <div class="cmd-block"><code id="cmd-wsl-init">wsl --install -d Ubuntu-22.04</code><button class="sm btn-copy-cmd" data-copy-target="cmd-wsl-init">📋 复制</button></div>
+        <div style="font-size:11.5px;color:var(--muted)">② Windows WSL Ubuntu / Linux 一键安装全部生信、HyPhy 与 PyMOL 工具：</div>
+        <div class="cmd-block"><code id="cmd-apt-all">sudo apt-get update && sudo apt-get install -y mafft fasttree iqtree mrbayes muscle clustalo hyphy-pt pymol python3-pil python3-numpy default-jre</code><button class="sm btn-copy-cmd" data-copy-target="cmd-apt-all">📋 复制</button></div>
+        <div style="font-size:11.5px;color:var(--muted)">③ macOS / Conda 跨平台一键安装命令（无 apt 时使用）：</div>
+        <div class="cmd-block"><code id="cmd-conda-all">conda install -y -c conda-forge -c bioconda mafft fasttree iqtree mrbayes muscle clustalo hyphy pymol-open-source</code><button class="sm btn-copy-cmd" data-copy-target="cmd-conda-all">📋 复制</button></div>
+        <div class="r-log" id="setup-install-log" style="margin-top:10px;display:none"></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>2. 本地软件路径与工作目录配置</h3>
+        <div class="fields" style="padding:0">
+          <div class="field-col"><label>当前工作文件夹（所有输出自动保存于此）</label>
+            <div style="display:flex;gap:6px">
+              <input type="text" id="setup-workdir" style="flex:1">
+              <button class="sm" id="setup-browse-wd">📂 浏览</button>
+              <button class="sm primary" id="setup-save-wd">切换</button>
+            </div>
+          </div>
+          <div class="field-col"><label>Python 可执行文件路径</label><input type="text" id="setup-py-path"></div>
+          <div class="field-col"><label>Rscript 可执行文件路径</label><input type="text" id="setup-r-path"></div>
+          <div class="field-col"><label>WSL 发行版名称（Windows 调用 MAFFT / PyMOL 用）</label><input type="text" id="setup-wsl-distro"></div>
+          <button class="primary sm" id="setup-save-cfg">保存路径配置并重新检测</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card" style="margin-top:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0;border:0;padding:0">3. 当前工作目录结果文件列表</h3>
+        <div style="display:flex;gap:8px">
+          <button class="sm" id="setup-refresh-files">刷新文件列表</button>
+          <a href="/api/workspace/zip"><button class="sm primary">📦 打包下载全部结果 (.zip)</button></a>
+        </div>
+      </div>
+      <div style="overflow:auto;max-height:360px">
+        <table class="data-tbl">
+          <thead><tr><th>相对路径</th><th>类型</th><th>大小 (KB)</th><th>操作</th></tr></thead>
+          <tbody id="setup-files-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <strong>中国农业大学 · 动物流感研究实验室</strong> (Animal Influenza Research Laboratory, China Agricultural University) · CAU Influenza Workbench v1.0
+    </div>
+    <div class="footer-cite-inline">
+      <span>如在论文中使用本工作台及集成算法，请注明引用：</span>
+      <button class="sm" id="btn-cite-footer">📖 引用信息 · BibTeX / RIS / Methods 段落</button>
+    </div>
+  </div>
+</footer>
+
+<!-- Citation & Methods Modal (MAFFT / IQ-TREE / MPI Bioinformatics Toolkit style) -->
+<dialog id="dlg-cite">
+  <div class="modal-head">
+    <h3>📖 引用信息与方法学参考 (How to Cite)</h3>
+    <button class="subtle sm" onclick="document.getElementById('dlg-cite').close()">✕</button>
+  </div>
+  <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px">
+    参考 MAFFT、IQ-TREE、Nextstrain 与 MPI Bioinformatics Toolkit 等国际生信平台规范，勾选您在研究中使用到的模块，即可自动生成对应的参考文献列表、可直接用于论文的英文 <b>Methods</b> 段落，以及支持导入 EndNote / Zotero / LaTeX 的 <b>.bib / .ris</b> 文件。
+  </p>
+
+  <div class="cite-checks" id="cite-module-checks">
+    <label><input type="checkbox" value="platform" checked> 本工作台 (CAU Workbench)</label>
+    <label><input type="checkbox" value="phylo" checked> 多方法比对与建树 (MAFFT/MUSCLE/IQ-TREE/FastTree/MrBayes)</label>
+    <label><input type="checkbox" value="beast" checked> BEAST 1/2 下游 (BEAST / Lemey GLM)</label>
+    <label><input type="checkbox" value="selection" checked> 选择压力 (HyPhy: MEME/FUBAR/FEL/SLAC/BUSTED/aBSREL)</label>
+    <label><input type="checkbox" value="ggtree" checked> R / ggtree</label>
+    <label><input type="checkbox" value="variation" checked> 序列 Logo</label>
+    <label><input type="checkbox" value="structure" checked> 3D 晶体与理化</label>
+    <label><input type="checkbox" value="antigenic" checked> 抗原图谱 (Racmacs)</label>
+  </div>
+
+  <div class="cite-list" id="cite-list-host"></div>
+
+  <div style="margin-bottom:10px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <strong style="font-size:12.5px">论文 Materials &amp; Methods 英文参考段落（按勾选模块自动拼接）</strong>
+      <button class="sm" id="cite-btn-copy-methods">📋 复制 Methods 段落</button>
+    </div>
+    <textarea class="cite-box" id="cite-methods-text" rows="5" readonly></textarea>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px">
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      <button class="primary sm" id="cite-btn-copy-plain">📋 复制全部参考文献</button>
+      <button class="sm" id="cite-btn-dl-bib">⬇ 导出 BibTeX (.bib)</button>
+      <button class="sm" id="cite-btn-dl-ris">⬇ 导出 EndNote / Zotero (.ris)</button>
+    </div>
+    <button class="sm subtle" onclick="document.getElementById('dlg-cite').close()">关闭</button>
+  </div>
+</dialog>
+
+<!-- Multi-Method Alignment -> Tree Builder Dialog (Includes MrBayes!) -->
+<dialog id="dlg-build-tree" style="width:min(620px,94vw)">
+  <div class="modal-head">
+    <h3>⚙ 从序列比对到系统发育建树（多方法自由组合）</h3>
+    <button class="subtle sm" onclick="document.getElementById('dlg-build-tree').close()">✕</button>
+  </div>
+  <div class="fields" style="padding:0;gap:11px">
+    <div class="field-col">
+      <label>① 输入核酸 FASTA 序列</label>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input type="file" id="bt-file-fa" accept=".fasta,.fa,.fna,.txt" style="flex:1">
+        <label style="font-size:12px;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="bt-use-demo"> 使用内置 14 株模拟示例</label>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <label>② 多序列比对方法 (Alignment)</label>
+      <select id="bt-aligner" style="max-width:300px">
+        <option value="mafft_auto">MAFFT --auto（自动最优策略，推荐）</option>
+        <option value="mafft_linsi">MAFFT L-INS-i（高精度，适合 &lt;200 株）</option>
+        <option value="mafft_fast">MAFFT FFT-NS-2（极速，适合大数据集）</option>
+        <option value="muscle">MUSCLE（需本机/WSL 已安装）</option>
+        <option value="clustalo">Clustal Omega（需本机/WSL 已安装）</option>
+        <option value="none">跳过比对（上传文件已比对好）</option>
+      </select>
+    </div>
+
+    <div class="field-row">
+      <label>③ 系统发育建树方法 (Tree Inference)</label>
+      <select id="bt-engine" style="max-width:300px">
+        <option value="fasttree">最大似然法 (ML) · FastTree 2（秒级，推荐大树）</option>
+        <option value="iqtree">最大似然法 (ML) · IQ-TREE 2（高精度 + UFBoot）</option>
+        <option value="mrbayes">贝叶斯推断 (BI) · MrBayes 3.2（MCMC 后验概率）</option>
+        <option value="nj">距离法 · Neighbor-Joining (NJ，纯 Python 零依赖)</option>
+        <option value="upgma">距离法 · UPGMA（纯 Python 零依赖）</option>
+      </select>
+    </div>
+
+    <!-- Model & ML Options -->
+    <div id="bt-panel-ml" style="display:grid;gap:8px;padding:10px;background:#f8fbfb;border:1px solid var(--line-soft);border-radius:5px">
+      <div class="field-row">
+        <label>核苷酸替代模型 (Model)</label>
+        <select id="bt-model">
+          <option value="GTR+I+G4">GTR+I+G4（流感推荐）</option>
+          <option value="MFP">MFP (IQ-TREE ModelFinder 自动选模型)</option>
+          <option value="GTR+F+G4">GTR+F+G4</option>
+          <option value="HKY+G4">HKY+G4</option>
+          <option value="JC">JC69</option>
+        </select>
+      </div>
+      <div class="field-row" id="bt-row-bb">
+        <label>IQ-TREE 超快自展 (UFBoot)</label>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="number" id="bt-bootstrap" value="1000" min="0" max="5000" step="500" style="width:82px">
+          <label style="font-size:12px"><input type="checkbox" id="bt-fast" checked> 快速模式 (--fast)</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- MrBayes Bayesian MCMC Options -->
+    <div id="bt-panel-mb" style="display:none;gap:8px;padding:10px;background:#eef7f6;border:1px solid #cce4e0;border-radius:5px">
+      <strong style="font-size:12.5px;color:var(--accent)">MrBayes 3.2 贝叶斯 MCMC 参数设置</strong>
+      <div class="field-row">
+        <label>替换模型 (lset)</label>
+        <select id="bt-mb-model">
+          <option value="GTR+I+G">GTR+I+G (nst=6, rates=invgamma)</option>
+          <option value="GTR+G">GTR+G (nst=6, rates=gamma)</option>
+          <option value="HKY+I+G">HKY+I+G (nst=2, rates=invgamma)</option>
+          <option value="HKY+G">HKY+G (nst=2, rates=gamma)</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <label>MCMC 代数 (ngen) / 采样间隔</label>
+        <div style="display:flex;gap:6px">
+          <input type="number" id="bt-mb-ngen" value="100000" step="50000" min="10000" style="width:98px">
+          <input type="number" id="bt-mb-sfreq" value="200" step="100" min="50" style="width:68px">
+        </div>
+      </div>
+      <div class="field-row">
+        <label>马尔可夫链数 / 独立运行 / Burn-in</label>
+        <div style="display:flex;gap:6px">
+          <input type="number" id="bt-mb-chains" value="4" min="1" max="8" style="width:52px" title="nchains">
+          <input type="number" id="bt-mb-runs" value="2" min="1" max="4" style="width:52px" title="nruns">
+          <input type="number" id="bt-mb-burnin" value="0.25" step="0.05" min="0.1" max="0.5" style="width:62px" title="burninfrac">
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;flex-wrap:wrap">
+      <button class="sm" id="bt-btn-export-mb" style="display:none">⬇ 仅导出 MrBayes 执行脚本 (.nex)</button>
+      <div style="display:flex;gap:8px;margin-left:auto">
+        <button class="sm subtle" onclick="document.getElementById('dlg-build-tree').close()">取消</button>
+        <button class="primary" id="bt-btn-start">▶ 开始比对与建树</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Logo Replacement Modal -->
+<dialog id="dlg-logos">
+  <div class="modal-head">
+    <h3>更换机构标识（中国农业大学校徽 &amp; 动物流感研究实验室标）</h3>
+    <button class="subtle sm" onclick="document.getElementById('dlg-logos').close()">✕</button>
+  </div>
+  <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px">
+    工作台已内置清晰矢量校徽与实验室标识预览稿；您可随时上传官方正式 PNG / SVG 图片替换，替换后会永久保存在本机工作台中。
+  </p>
+  <div style="display:grid;gap:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;border:1px solid var(--line);border-radius:5px">
+      <div><strong>中国农业大学校徽</strong><div style="font-size:11.5px;color:var(--muted)">支持 PNG / SVG / JPG</div></div>
+      <div><button class="sm primary" onclick="document.getElementById('up-logo-cau').click()">上传替换</button><input type="file" id="up-logo-cau" accept=".png,.svg,.jpg,.jpeg,.webp" hidden></div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px;border:1px solid var(--line);border-radius:5px">
+      <div><strong>动物流感研究实验室标识</strong><div style="font-size:11.5px;color:var(--muted)">支持 PNG / SVG / JPG</div></div>
+      <div><button class="sm primary" onclick="document.getElementById('up-logo-lab').click()">上传替换</button><input type="file" id="up-logo-lab" accept=".png,.svg,.jpg,.jpeg,.webp" hidden></div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Parsed Tip-Dates Audit Modal (Phylogeny Molecular Clock Verification) -->
+<dialog id="dlg-date-audit" style="width:min(620px,92vw);max-height:82vh;overflow-y:auto">
+  <div class="modal-head">
+    <h3>🔍 自动解析的序列采样年份核对</h3>
+    <button class="subtle sm" onclick="document.getElementById('dlg-date-audit').close()">✕</button>
+  </div>
+  <div id="date-audit-summary" style="font-size:12.5px;color:var(--muted);margin-bottom:10px"></div>
+  <div style="max-height:52vh;overflow:auto">
+    <table class="data-tbl">
+      <thead><tr><th>序列名称 (Tip)</th><th style="width:110px">解析年份</th></tr></thead>
+      <tbody id="date-audit-tbody"></tbody>
+    </table>
+  </div>
+  <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)">
+    <span>若发现个别序列年份误解析，可准备两列 <code>tip,date</code> CSV/TSV 并点击「📅 上传日期表」覆盖。</span>
+    <button class="sm primary" onclick="document.getElementById('dlg-date-audit').close()">关闭</button>
+  </div>
+</dialog>
+
+<div id="tooltip"></div>
+<div id="toast"></div>
+
+<script src="/static/js/app.js?v=1.0.0"></script>
+<script src="/static/js/i18n.js?v=1.0.0"></script>
+<script src="/static/js/phylo.js?v=1.0.0"></script>
+<script src="/static/js/beast.js?v=1.0.0"></script>
+<script src="/static/js/selection.js?v=1.0.0"></script>
+<script src="/static/js/variation.js?v=1.0.0"></script>
+<script src="/static/js/structure.js?v=1.0.0"></script>
+<script src="/static/js/antigenic.js?v=1.0.0"></script>
+</body>
+</html>

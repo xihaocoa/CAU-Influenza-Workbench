@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+
+# Workbench runtime session outputs (keep results/.gitkeep)
+results/*
+!results/.gitkeep
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+.vscode/
+.idea/

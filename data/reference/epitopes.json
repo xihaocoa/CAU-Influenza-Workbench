@@ -1,0 +1,55 @@
+{
+  "description": "H5 clade 2.3.4.4b HA antigenic sites, structural epitopes, RBS motifs, and color palette. Mature H5 numbering starts at D1 of DQICIGY (signal peptide = 16 aa; precursor H5 = mature H5 + 16). H3 numbering follows PDB 2FK0 (A/Vietnam/1203/2004 H5N1).",
+  "signal_peptide_length": 16,
+  "pdb_id": "2FK0",
+  "pdb_trimer_chains": {
+    "ha1": ["A", "C", "E"],
+    "ha2": ["B", "D", "F"],
+    "note": "REMARK 350 BIOMOLECULE 1 (verified 41-42 HA2 coiled-coil contacts per pair)"
+  },
+  "antigenic_sites_precursor_h5_user": {
+    "Site A": "132-159",
+    "Site B": "168-174, 200-208, 210-213",
+    "Site C": "55-56, 59-60, 284-290, 292",
+    "Site D": "181, 215-222, 228, 230-234, 236-241, 256",
+    "Site E": "69-70, 82, 84-89, 99-101"
+  },
+  "antigenic_sites_h5_numbering": {
+    "Site A": "116-143",
+    "Site B": "152-158, 184-192, 194-197",
+    "Site C": "39-40, 43-44, 268-274, 276",
+    "Site D": "165, 199-206, 212, 214-218, 220-225, 240",
+    "Site E": "53-54, 66, 68-73, 83-85"
+  },
+  "ppt_epitopes_h5_numbering": {
+    "Epitope 1 (表位1)": "115, 120, 124, 162",
+    "Epitope 2 (表位2)": "154, 183, 188, 189",
+    "Epitope 3 (表位3)": "136, 138"
+  },
+  "key_antigenic_determinants_6_h5": [129, 133, 151, 183, 185, 189],
+  "hotspots_h5_numbering": [115, 120, 124, 126, 129, 133, 136, 138, 141, 151, 154, 162, 169, 183, 185, 188, 189, 192],
+  "rbs_elements_h3_numbering": {
+    "130-loop": "134-138",
+    "190-helix": "188-198",
+    "220-loop": "221-228",
+    "RBS-floor": "98, 153, 183, 194, 195"
+  },
+  "rbs_elements_h5_numbering": {
+    "130-loop": "130-134",
+    "190-helix": "184-194",
+    "220-loop": "217-224",
+    "RBS-floor": "91, 149, 179, 190, 191"
+  },
+  "palette_fig2_style": {
+    "Site A": "#B9EA5B",
+    "Site B": "#E598EC",
+    "Site C": "#F3A333",
+    "Site D": "#6CE0EE",
+    "Site E": "#9FB8E3",
+    "RBS": "#D94F3D",
+    "Mutation": "#E31A1C",
+    "Glycan": "#2A9D8F",
+    "HA1_base": "#F2F3F5",
+    "Stalk_HA2": "#E4E7EC"
+  }
+}
